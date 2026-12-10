@@ -1,0 +1,15 @@
+{
+  "name": "apex-drive-3d-relay",
+  "version": "1.0.0",
+  "description": "Lightweight WebSocket room & quick-match relay server for APEX DRIVE 3D",
+  "main": "multiplayer-server.js",
+  "scripts": {
+    "start": "node multiplayer-server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

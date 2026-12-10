@@ -1,0 +1,15 @@
+{
+  "name": "apex-drive-3d",
+  "version": "1.0.0",
+  "description": "APEX DRIVE 3D game server and WebSocket multiplayer room relay",
+  "main": "server/multiplayer-server.js",
+  "scripts": {
+    "start": "node server/multiplayer-server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

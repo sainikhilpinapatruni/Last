@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>APEX DRIVE 3D — Realistic Driving Simulator</title>
+  <!-- PORTAL:CRAZYGAMES --><script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script><!-- /PORTAL:CRAZYGAMES -->
+  <!-- PORTAL:POKI --><script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script><!-- /PORTAL:POKI -->
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- MAIN MENU / FLOATING SHOWCASE UI -->
+    <div id="menu-overlay" class="overlay active">
+      <div class="menu-vignette"></div>
+
+      <!-- TOP BAR -->
+      <header class="menu-header">
+        <div class="brand">
+          <div class="brand-title-row">
+            <h1 class="brand-logo">
+              <span class="logo-apex">APEX DRIVE</span>
+              <span class="logo-3d">3D</span>
+            </h1>
+          </div>
+          <p class="subtitle">STREET · CANYON · CIRCUIT RACING</p>
+        </div>
+
+        <div class="header-controls">
+          <div class="pill-group" title="Graphics Quality">
+            <span class="pill-label">GRAPHICS:</span>
+            <button class="pill-btn" data-gfx="medium">MED</button>
+            <button class="pill-btn active" data-gfx="high">HIGH</button>
+            <button class="pill-btn" data-gfx="ultra">ULTRA</button>
+          </div>
+          <div class="pill-group" title="Solo Session Mode">
+            <span class="pill-label">MODE:</span>
+            <button class="pill-btn active" data-mode="race">QUICK RACE</button>
+            <button class="pill-btn" data-mode="time">TIME TRIAL</button>
+            <button class="pill-btn" data-mode="free">FREE ROAM</button>
+          </div>
+          <button type="button" id="btn-open-multiplayer" class="mp-highlight-btn" title="Play Online Multiplayer (Quick Match or Room Code)">
+            <span class="mp-live-dot"></span>
+            <span>MULTIPLAYER</span>
+            <small>ONLINE</small>
+          </button>
+          <div class="assists-menu-wrap">
+            <button id="btn-assists-popover" class="gear-icon-btn" title="Driver Assists (ABS / TC / ESC)">⚙</button>
+            <div id="assists-popover" class="assists-popover hidden">
+              <div class="assists-title">DRIVER ASSISTS</div>
+              <label class="assist-chip">
+                <input type="checkbox" id="assist-abs" checked />
+                <span>ABS</span>
+                <small>Anti-Lock</small>
+              </label>
+              <label class="assist-chip">
+                <input type="checkbox" id="assist-tc" checked />
+                <span>TC</span>
+                <small>Traction</small>
+              </label>
+              <label class="assist-chip">
+                <input type="checkbox" id="assist-esc" checked />
+                <span>ESC</span>
+                <small>Stability</small>
+              </label>
+              <div class="assists-title" style="margin-top:4px;">TOUCH CONTROLS</div>
+              <div class="touch-mode-row" id="touch-mode-group">
+                <button type="button" class="touch-mode-btn active" data-touch-mode="auto">AUTO</button>
+                <button type="button" class="touch-mode-btn" data-touch-mode="on">ON</button>
+                <button type="button" class="touch-mode-btn" data-touch-mode="off">OFF</button>
+              </div>
+              <div class="assists-title" style="margin-top:4px;">SOUNDTRACK MUSIC</div>
+              <div class="touch-mode-row">
+                <button type="button" class="touch-mode-btn active" id="btn-settings-music" data-music-toggle="1">MUSIC: ON</button>
+              </div>
+            </div>
+          </div>
+          <button id="btn-menu-music" class="gear-icon-btn active" title="Toggle Soundtrack Music (N)" aria-label="Toggle Soundtrack Music">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+          </button>
+          <div class="wallet-pill" id="menu-wallet-pill" title="Earned Coins (Unlock Cars & Stages)">
+            <span class="coin-icon">🪙</span>
+            <span id="menu-coins">0</span>
+            <small>COINS</small>
+          </div>
+        </div>
+      </header>
+
+      <!-- LEFT FLOATING PANEL: STAGE / CIRCUIT SELECTOR -->
+      <aside class="panel levels-panel">
+        <div class="panel-title">
+          <h2>SELECT STAGE / CIRCUIT</h2>
+          <span class="tag" id="levels-count-tag">6 STAGES</span>
+        </div>
+        <div id="levels-list" class="levels-grid"></div>
+      </aside>
+
+      <!-- BOTTOM FLOATING ROW: GARAGE DOCK + START RACE CTA -->
+      <footer class="menu-bottom-dock">
+        <section class="panel vehicle-panel">
+          <div class="panel-title compact">
+            <h2>GARAGE &amp; VEHICLES</h2>
+            <span class="tag" id="car-drivetrain-tag">RWD · 565 HP</span>
+          </div>
+
+          <div id="cars-list" class="cars-tabs"></div>
+
+          <div class="garage-spec-strip">
+            <div class="color-picker" id="color-swatches"></div>
+            <div class="specs-bars" id="car-specs-bars"></div>
+            <div class="car-meta-inline">
+              <strong id="selected-car-name">1994 NISSAN 180SX</strong>
+              <span id="selected-car-desc">RWD · 565 HP · 312 KM/H</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="cta-column">
+          <button id="btn-start-drive" class="btn-start-race">
+            <span class="cta-text">
+              <span class="cta-eyebrow hidden"></span>
+              <span class="cta-main">RACE NOW</span>
+            </span>
+          </button>
+        </div>
+      </footer>
+
+      <!-- SUBTLE BOTTOM KEYBIND STRIP -->
+      <div class="menu-key-strip">
+        <span><b>W/S/A/D</b> to Drive</span>
+        <span class="sep">|</span>
+        <span><b>Space:</b> Handbrake</span>
+        <span class="sep">|</span>
+        <span><b>Shift:</b> Nitro</span>
+        <span class="sep">|</span>
+        <span><b>C:</b> Camera</span>
+        <span class="sep">|</span>
+        <span><b>R:</b> Reset</span>
+      </div>
+    </div>
+
+    <!-- LOADING SCREEN -->
+    <div id="loading-overlay" class="overlay hidden">
+      <div class="loading-card">
+        <div class="spinner"></div>
+        <h2 id="loading-title">BUILDING TRACK &amp; PHYSICS WORLD...</h2>
+        <p id="loading-subtitle">Generating terrain heightfield, road splines, and PBR textures</p>
+        <div class="progress-bar"><div id="loading-progress" class="progress-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- IN-GAME SIMULATOR HUD (GLASSMORPHISM & HOLOGRAPHIC OVERHAUL) -->
+    <div id="hud" class="hidden">
+      <!-- TOP ROW -->
+      <div class="hud-top">
+        <!-- TOP-LEFT: TIMING GLASS BAR + ICON ACTION STRIP -->
+        <div class="hud-top-left">
+          <button type="button" class="touch-mini-btn touch-pause-btn" id="btn-touch-pause" title="Pause">❚❚</button>
+          <div class="glass-bar timing-card">
+            <div class="stat-block">
+              <span class="stat-label cyan" id="hud-lap-label">LAP</span>
+              <span class="stat-value" id="hud-lap">1/2</span>
+            </div>
+            <span class="stat-dot">•</span>
+            <div class="stat-block">
+              <span class="stat-label">TIME</span>
+              <span class="stat-value mono" id="hud-time">00:00.00</span>
+            </div>
+            <span class="stat-dot" id="hud-best-divider">•</span>
+            <div class="stat-block" id="hud-best-block">
+              <span class="stat-label cyan">BEST</span>
+              <span class="stat-value mono" id="hud-best">--:--.--</span>
+            </div>
+            <span class="stat-dot" id="hud-pos-divider">•</span>
+            <div class="stat-block" id="hud-pos-block">
+              <span class="stat-label">POS</span>
+              <span class="stat-value" id="hud-pos">1/4</span>
+            </div>
+            <span class="stat-dot">•</span>
+            <div class="stat-block">
+              <span class="stat-label gold">COINS</span>
+              <span class="stat-value mono gold" id="hud-race-coins">+0</span>
+            </div>
+          </div>
+
+          <div class="glass-bar actions-icon-bar">
+            <button class="icon-hud-btn" id="btn-cam" title="Switch Camera (C)">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+              <span class="btn-lbl" id="hud-cam-name">CAMERA</span>
+              <span class="btn-key">[C]</span>
+            </button>
+            <button class="icon-hud-btn" id="btn-lights" title="Toggle Headlights (L)">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6C7.5 6 4 8.5 4 12s3.5 6 7 6h2V6h-2zm4 2v2h5V8h-5zm0 3v2h5v-2h-5zm0 3v2h5v-2h-5z"/></svg>
+              <span class="btn-lbl">LIGHTS</span>
+              <span class="btn-key">[L]</span>
+            </button>
+            <button class="icon-hud-btn" id="btn-mute" title="Toggle Audio (M)">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+              <span class="btn-lbl" id="hud-audio-lbl">AUDIO</span>
+              <span class="btn-key">[M]</span>
+            </button>
+            <button class="icon-hud-btn active" id="btn-music" title="Toggle Music (N)">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+              <span class="btn-lbl" id="hud-music-lbl">MUSIC</span>
+              <span class="btn-key">[N]</span>
+            </button>
+            <button class="icon-hud-btn" id="btn-reset" title="Reset Car to Track (R)">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+              <span class="btn-lbl">RESET</span>
+              <span class="btn-key">[R]</span>
+            </button>
+            <button class="icon-hud-btn danger" id="btn-pause" title="Pause (Esc)">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/></svg>
+              <span class="btn-lbl">MENU</span>
+              <span class="btn-key">[ESC]</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- TOP-CENTER TOASTS & TOUCH STAGE PILL -->
+        <div class="hud-center-alerts">
+          <div id="touch-stage-pill" class="touch-stage-pill">MOJAVE RALLY STAGE</div>
+          <div id="hud-toast" class="hud-toast hidden"></div>
+          <div id="hud-drift-banner" class="drift-banner hidden">
+            <span class="drift-label">DRIFT</span>
+            <span id="hud-drift-pts" class="drift-pts">+0</span>
+            <span id="hud-drift-mult" class="drift-mult">x1.0</span>
+          </div>
+        </div>
+
+        <!-- TOUCH TOP-RIGHT: DIGITAL SPEED/GEAR/BOOST + QUICK ICONS -->
+        <div class="touch-hud-topright">
+          <div class="touch-speed-pill">
+            <div class="touch-boost-bar"><div id="touch-boost-fill" class="touch-boost-fill"></div></div>
+            <div class="touch-speed-vals">
+              <strong id="touch-speed">0</strong>
+              <span>KM/H</span>
+            </div>
+            <div class="touch-gear-col">
+              <small>GEAR</small>
+              <span>[<strong id="touch-gear">1</strong>]</span>
+            </div>
+          </div>
+          <div class="touch-quick-icons">
+            <button type="button" class="touch-mini-btn" id="btn-touch-reset" title="Reset Car">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+            </button>
+            <button type="button" class="touch-mini-btn" id="btn-touch-mute" title="Toggle Audio">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+            </button>
+            <button type="button" class="touch-mini-btn" id="btn-touch-cam" title="Switch Camera">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- TOP-RIGHT: STAGE PILL + MINI TRACK + RACE PROGRESS BAR (DESKTOP) -->
+        <div class="glass-bar stage-progress-pill">
+          <canvas id="top-mini-track" width="44" height="36"></canvas>
+          <div class="stage-prog-col">
+            <div id="hud-level-badge" class="stage-pill-title">MOJAVE RALLY STAGE</div>
+            <div class="race-prog-track" id="race-prog-track">
+              <div class="race-prog-line"></div>
+              <div class="race-prog-markers" id="race-prog-markers"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COUNTDOWN OVERLAY -->
+      <div id="countdown-banner" class="countdown hidden">3</div>
+
+      <!-- WRONG WAY WARNING -->
+      <div id="wrong-way" class="wrong-way hidden">⚠ WRONG WAY — TURN AROUND</div>
+
+      <!-- BOTTOM HUD -->
+      <div class="hud-bottom">
+        <!-- BOTTOM-LEFT: BORDERLESS GLOWING PATH MINIMAP + DRIFT TRACKER -->
+        <div class="holo-minimap-wrap">
+          <canvas id="minimap-canvas" width="176" height="156"></canvas>
+          <div class="holo-drift-pill">
+            <span id="hud-total-drift">DRIFT: 0 pts</span>
+            <span class="surf-dot">·</span>
+            <span id="hud-surface">GRAVEL</span>
+          </div>
+        </div>
+
+        <!-- BOTTOM-CENTER: SUBTLE TRANSPARENT ASSIST PILLS + TINY KEY PROMPTS -->
+        <div class="hud-center-bottom">
+          <div class="assists-live">
+            <button class="assist-pill active" id="live-abs" title="Toggle ABS (1)">ABS</button>
+            <button class="assist-pill active" id="live-tc" title="Toggle Traction Control (2)">TC</button>
+            <button class="assist-pill active" id="live-esc" title="Toggle Stability Control (3)">ESC</button>
+          </div>
+          <div class="key-hint-bar">
+            <span>W/S: Drive</span>
+            <span class="sep">|</span>
+            <span>A/D: Steer</span>
+            <span class="sep">|</span>
+            <span>Space: Handbrake</span>
+            <span class="sep">|</span>
+            <span>Shift: Nitro</span>
+          </div>
+        </div>
+
+        <!-- BOTTOM-RIGHT: BORDERLESS CURVED HOLOGRAPHIC TACHOMETER/SPEEDOMETER -->
+        <div class="holo-cluster-wrap">
+          <canvas id="tach-canvas" width="240" height="232"></canvas>
+          <div class="holo-readout">
+            <span id="hud-speed" class="holo-speed">0</span>
+            <span class="holo-unit">KM/H</span>
+            <div class="holo-gear-row">
+              <span class="holo-sub-lbl">GEAR</span>
+              <span class="holo-gear-bracket">[<strong id="hud-gear">1</strong>]</span>
+              <span class="holo-sub-lbl boost-lbl">BOOST</span>
+            </div>
+          </div>
+          <!-- Hidden compatibility elements kept lightweight for telemetry hooks -->
+          <div class="hidden">
+            <canvas id="gforce-canvas" width="84" height="84"></canvas>
+            <span id="hud-gforce-val">0.0G</span>
+            <div id="hud-integrity-fill"></div>
+            <span id="hud-integrity-val">100%</span>
+            <div id="bar-throttle"></div>
+            <div id="bar-brake"></div>
+            <div id="bar-boost"></div>
+            <div id="tire-fl"><div class="tire-bar"><div></div></div></div>
+            <div id="tire-fr"><div class="tire-bar"><div></div></div></div>
+            <div id="tire-rl"><div class="tire-bar"><div></div></div></div>
+            <div id="tire-rr"><div class="tire-bar"><div></div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GLASSMORPHISM MOBILE & TABLET MULTI-TOUCH CONTROLS -->
+      <div id="touch-controls" class="touch-controls hidden">
+        <!-- Bottom-Left: Steering Pill -->
+        <div class="touch-steer-pill">
+          <button type="button" id="tc-left" class="touch-steer-btn" aria-label="Steer Left">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 5.5L8 12l7.5 6.5V5.5z"/></svg>
+          </button>
+          <button type="button" id="tc-right" class="touch-steer-btn" aria-label="Steer Right">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 5.5L16 12l-7.5 6.5V5.5z"/></svg>
+          </button>
+        </div>
+
+        <!-- Bottom-Right: Drift + Brake + Gas Pedals -->
+        <div class="touch-pedals-cluster">
+          <button type="button" id="tc-drift" class="touch-drift-btn" aria-label="Drift Handbrake">
+            <svg viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M5 17h15M8 17l9-10M16 5l4 4"/>
+              <circle cx="8" cy="17" r="2.2" fill="currentColor"/>
+            </svg>
+            <span>DRIFT</span>
+          </button>
+          <button type="button" id="tc-brake" class="touch-pedal touch-pedal-brake" aria-label="Brake / Reverse">
+            <div class="pedal-grip"><i></i><i></i><i></i><i></i></div>
+            <span>BRAKE</span>
+          </button>
+          <button type="button" id="tc-gas" class="touch-pedal touch-pedal-gas" aria-label="Gas / Accelerate">
+            <div class="pedal-grip tall"><i></i><i></i><i></i><i></i><i></i></div>
+            <span>GAS</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CINEMATIC RACE FINISH BANNER -->
+    <div id="finish-banner" class="finish-banner hidden">
+      <div class="finish-kicker" id="finish-kicker">CHECKERED FLAG</div>
+      <div class="finish-headline" id="finish-headline">STAGE COMPLETE</div>
+      <div class="finish-sub" id="finish-sub">GOLD MEDAL · NEW RECORD</div>
+    </div>
+
+    <!-- PORTRAIT ORIENTATION GUARD (MOBILE PHONES) -->
+    <div id="rotate-overlay" class="rotate-overlay hidden">
+      <div class="rotate-card">
+        <div class="rotate-phone-icon">📱</div>
+        <h2>ROTATE DEVICE TO LANDSCAPE</h2>
+        <p>Turn your phone sideways for full-width steering, pedals, and racing view.</p>
+      </div>
+    </div>
+
+    <!-- ONLINE MULTIPLAYER LOBBY MODAL -->
+    <div id="mp-modal" class="overlay hidden">
+      <div class="modal-card mp-card">
+        <div class="mp-header">
+          <div class="modal-badge">ONLINE MULTIPLAYER · ROOM CODE</div>
+          <button type="button" id="btn-mp-close" class="mp-close-btn" aria-label="Close">✕</button>
+        </div>
+        <div class="mp-status-row">
+          <span id="mp-status-pill" class="mp-status-pill">CONNECTING TO RELAY...</span>
+          <span id="mp-stage-tag" class="tag">PACIFIC COAST HIGHWAY</span>
+        </div>
+
+        <div class="mp-name-row">
+          <label for="mp-name-input">DRIVER CALLSIGN</label>
+          <input id="mp-name-input" type="text" maxlength="14" value="Racer" placeholder="Your Name" />
+        </div>
+
+        <div id="mp-error" class="mp-error hidden"></div>
+
+        <!-- VIEW 1: ROOM CARD ACTIONS (CREATE OR JOIN BY CODE) -->
+        <div id="mp-actions-view" class="mp-view">
+          <button type="button" id="btn-mp-create" class="btn-primary mp-quick-btn">
+            🔑 CREATE ROOM (GET 5-LETTER CODE)
+          </button>
+          <div class="mp-join-row">
+            <input id="mp-code-input" type="text" maxlength="5" placeholder="ENTER 5-LETTER CODE" autocomplete="off" />
+            <button type="button" id="btn-mp-join" class="btn-secondary mp-join-btn">JOIN ROOM</button>
+          </div>
+        </div>
+
+        <!-- VIEW 2: ROOM CODE LOBBY -->
+        <div id="mp-room-view" class="mp-view hidden">
+          <div class="mp-code-banner">
+            <div class="mp-code-left">
+              <small id="mp-room-kind">ONLINE ROOM CODE</small>
+              <strong id="mp-room-code">-----</strong>
+            </div>
+            <button type="button" id="btn-mp-copy" class="btn-secondary mp-copy-btn">📋 COPY INVITE</button>
+          </div>
+          <div id="mp-wait-status" class="mp-wait-status">Waiting for players...</div>
+          <div id="mp-roster" class="mp-roster"></div>
+          <div class="modal-actions">
+            <button type="button" id="btn-mp-start-now" class="btn-primary hidden">START MULTIPLAYER RACE</button>
+            <button type="button" id="btn-mp-leave" class="btn-secondary">LEAVE ROOM</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSE / FINISH MODAL -->
+    <div id="modal-overlay" class="overlay hidden">
+      <div class="modal-card">
+        <div class="modal-badge" id="modal-badge">PAUSED</div>
+        <h2 id="modal-title">SESSION PAUSED</h2>
+        <p id="modal-subtitle" class="muted"></p>
+
+        <div id="modal-stats" class="modal-stats hidden"></div>
+        <div id="modal-unlock-box" class="modal-unlock-box hidden"></div>
+
+        <div class="modal-actions">
+          <button id="btn-next-stage" class="btn-primary hidden">NEXT STAGE →</button>
+          <button id="btn-reward-coins" class="btn-unlock hidden">🎬 +250 BONUS COINS</button>
+          <button id="btn-modal-unlock" class="btn-unlock hidden">UNLOCK NEXT</button>
+          <button id="btn-resume" class="btn-primary">RESUME</button>
+          <button id="btn-restart" class="btn-secondary">RESTART STAGE</button>
+          <button id="btn-garage" class="btn-secondary">GARAGE &amp; LEVELS</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

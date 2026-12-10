@@ -1,0 +1,7 @@
+android-app
+dist
+dist-crazygames
+*.zip
+.git
+node_modules
+server/node_modules
